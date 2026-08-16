@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Health Claim — FraudDetect</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page-shell">
+  <div id="topbar-mount"></div>
+
+  <div class="main-content">
+    <div class="page-header">
+      <h1 class="page-title">Health Insurance Claim</h1>
+      <p class="page-subtitle">Complete all required fields to submit a health claim for verification</p>
+    </div>
+
+    <form id="healthForm" novalidate>
+      <!-- Patient Info -->
+      <div class="card mb-md">
+        <div class="card-header"><div class="card-title">Patient & Policy Information</div></div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="claimantName" class="required">Patient / Claimant Name</label>
+              <input type="text" id="claimantName" placeholder="Full name as on policy">
+              <div class="field-error" id="err_claimantName">Name is required</div>
+            </div>
+            <div class="form-group">
+              <label for="dob" class="required">Date of Birth</label>
+              <input type="date" id="dob">
+              <div class="field-error" id="err_dob">Date of birth is required</div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="policyNumber" class="required">Policy Number</label>
+              <input type="text" id="policyNumber" placeholder="e.g. HLT-2024-00123">
+              <div class="field-error" id="err_policyNumber">Policy number is required</div>
+            </div>
+            <div class="form-group">
+              <label for="claimantPhone">Contact Number</label>
+              <input type="text" id="claimantPhone" placeholder="10-digit mobile number">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Treatment Details -->
+      <div class="card mb-md">
+        <div class="card-header"><div class="card-title">Hospital & Treatment Details</div></div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="hospitalName" class="required">Hospital Name</label>
+              <input type="text" id="hospitalName" placeholder="Full name of hospital">
+              <div class="field-error" id="err_hospitalName">Hospital name is required</div>
+            </div>
+            <div class="form-group">
+              <label for="hospitalCity">Hospital City</label>
+              <input type="text" id="hospitalCity" placeholder="City where treatment was received">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="admissionDate" class="required">Date of Admission</label>
+              <input type="date" id="admissionDate">
+              <div class="field-error" id="err_admissionDate">Admission date is required</div>
+            </div>
+            <div class="form-group">
+              <label for="dischargeDate" class="required">Date of Discharge</label>
+              <input type="date" id="dischargeDate">
+              <div class="field-error" id="err_dischargeDate">Discharge date is required</div>
+              <div class="field-error" id="err_dates">Discharge date must be on or after admission date</div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="diagnosisCode" class="required">Diagnosis / ICD Code</label>
+              <input type="text" id="diagnosisCode" placeholder="e.g. J18.9 or Pneumonia">
+              <div class="field-error" id="err_diagnosisCode">Diagnosis or ICD code is required</div>
+            </div>
+            <div class="form-group">
+              <label for="treatmentType" class="required">Treatment Category</label>
+              <select id="treatmentType">
+                <option value="">— Select category —</option>
+                <option>General Hospitalisation</option>
+                <option>Surgical Treatment</option>
+                <option>Critical Illness</option>
+                <option>Accident / Emergency</option>
+                <option>Maternity</option>
+                <option>Day Care Procedure</option>
+              </select>
+              <div class="field-error" id="err_treatmentType">Select a treatment category</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="treatmentNotes">Treatment Notes</label>
+            <textarea id="treatmentNotes" placeholder="Brief description of treatment received…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Financials & Documents -->
+      <div class="card mb-md">
+        <div class="card-header"><div class="card-title">Claim Amount & Supporting Documents</div></div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="claimAmount" class="required">Total Claimed Amount (₹)</label>
+              <input type="number" id="claimAmount" placeholder="0" min="1">
+              <div class="field-error" id="err_claimAmount">Enter a valid claim amount</div>
+            </div>
+            <div class="form-group">
+              <label for="billAmount">Total Hospital Bill (₹)</label>
+              <input type="number" id="billAmount" placeholder="0" min="0">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Upload Supporting Documents</label>
+            <div class="file-upload-wrap">
+              <label class="file-upload-label">
+                <span>📎</span>
+                <span id="fileLabel">Click to upload discharge summary, bills, or reports (PDF/JPG/PNG)</span>
+                <input type="file" id="docUpload" accept=".pdf,.jpg,.jpeg,.png" onchange="handleFileUpload(this)">
+              </label>
+            </div>
+            <div class="file-upload-name hidden" id="uploadedFileName"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Confirmation -->
+      <div id="successMsg" class="alert alert-success hidden mb-md">
+        <span class="alert-icon">✅</span>
+        <div>
+          <div style="font-weight:600">Claim submitted successfully</div>
+          <div id="successDetail" style="font-size:13px;margin-top:4px"></div>
+          <div style="margin-top:8px">
+            <a href="checklist.html" id="checklistLink" class="btn btn-sm btn-outline" style="margin-right:6px">View Checklist</a>
+            <a href="history.html" class="btn btn-sm btn-primary">View History</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex-between">
+        <a href="index.html" class="btn btn-outline">← Back to Dashboard</a>
+        <button type="button" class="btn btn-primary" id="submitBtn" disabled onclick="submitHealthClaim()">
+          Submit Claim
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  requireAuth();
+  document.getElementById('topbar-mount').innerHTML = buildTopbar('health-claim.html');
+
+  const REQUIRED = ['claimantName','dob','policyNumber','hospitalName','admissionDate','dischargeDate','diagnosisCode','treatmentType','claimAmount'];
+  const form = document.getElementById('healthForm');
+  const submitBtn = document.getElementById('submitBtn');
+  let uploadedFile = null;
+
+  // Wire live validation to every required field
+  REQUIRED.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('input', liveCheck);
+      el.addEventListener('change', liveCheck);
+    }
+  });
+
+  function liveCheck() {
+    const { valid } = validateForm(form, REQUIRED);
+    submitBtn.disabled = !valid;
+  }
+
+  function handleFileUpload(input) {
+    const file = input.files[0];
+    if (!file) return;
+
+    const allowed = ['application/pdf', 'image/jpeg', 'image/png'];
+    const nameEl  = document.getElementById('uploadedFileName');
+    const labelEl = document.getElementById('fileLabel');
+
+    if (!allowed.includes(file.type)) {
+      nameEl.textContent = '⚠️ Only PDF, JPG, or PNG files are accepted';
+      nameEl.style.color = 'var(--accent)';
+      nameEl.classList.remove('hidden');
+      uploadedFile = null;
+      return;
+    }
+
+    uploadedFile = file.name;
+    labelEl.textContent = 'File selected — click to change';
+    nameEl.textContent  = '✓ ' + file.name;
+    nameEl.style.color  = '';
+    nameEl.classList.remove('hidden');
+    liveCheck();
+  }
+
+  function submitHealthClaim() {
+    const { valid } = validateForm(form, REQUIRED);
+    if (!valid) return;
+
+    const formData = {
+      claimantName:  document.getElementById('claimantName').value.trim(),
+      dob:           document.getElementById('dob').value,
+      policyNumber:  document.getElementById('policyNumber').value.trim(),
+      claimantPhone: document.getElementById('claimantPhone').value.trim(),
+      hospitalName:  document.getElementById('hospitalName').value.trim(),
+      hospitalCity:  document.getElementById('hospitalCity').value.trim(),
+      admissionDate: document.getElementById('admissionDate').value,
+      dischargeDate: document.getElementById('dischargeDate').value,
+      diagnosisCode: document.getElementById('diagnosisCode').value.trim(),
+      treatmentType: document.getElementById('treatmentType').value,
+      treatmentNotes:document.getElementById('treatmentNotes').value.trim(),
+      claimAmount:   Number(document.getElementById('claimAmount').value),
+      billAmount:    Number(document.getElementById('billAmount').value),
+    };
+
+    const tempClaim = { type: 'health', formData, fileName: uploadedFile };
+    const { score, level, flags } = computeRiskScore(tempClaim);
+
+    const claim = {
+      id: generateId(),
+      type: 'health',
+      formData,
+      fileName: uploadedFile,
+      documents: claimTypeConfig.health.documents.map(d => ({ ...d, uploaded: false })),
+      status: 'submitted',
+      riskScore: score,
+      riskLevel: level,
+      riskFlags: flags,
+      timestamp: new Date().toISOString(),
+      statusLog: [{ status: 'submitted', timestamp: new Date().toISOString(), note: 'Health claim submitted' }],
+    };
+
+    saveClaim(claim);
+
+    // Show confirmation
+    document.getElementById('successDetail').textContent =
+      `Claim ID: ${claim.id.slice(0,8)} · Risk: ${level.toUpperCase()} (${score}/100) · Amount: ${formatCurrency(formData.claimAmount)}`;
+    document.getElementById('checklistLink').href = `checklist.html?id=${claim.id}`;
+    document.getElementById('successMsg').classList.remove('hidden');
+    document.getElementById('successMsg').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    submitBtn.disabled = true;
+    submitBtn.textContent = '✓ Submitted';
+
+    // Reset form after 3s delay
+    setTimeout(() => { form.reset(); uploadedFile = null; document.getElementById('uploadedFileName').classList.add('hidden'); }, 100);
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Risk Assessment —  Risk assessment Detect</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page-shell">
+  <div id="topbar-mount"></div>
+
+  <div class="main-content">
+    <div class="page-header">
+      <h1 class="page-title">Claim Risk Assessment</h1>
+      <p class="page-subtitle">All fields are required before the risk score can be calculated</p>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Policy & Claim Details</div>
+      </div>
+      <div class="card-body">
+        <form id="riskForm" novalidate>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="policyNumber" class="required">Policy Number</label>
+              <input type="text" id="policyNumber" placeholder="e.g. POL-2024-00123">
+              <div class="field-error" id="err_policyNumber">Policy number is required</div>
+            </div>
+            <div class="form-group">
+              <label for="claimantName" class="required">Claimant Name</label>
+              <input type="text" id="claimantName" placeholder="Full name as on policy">
+              <div class="field-error" id="err_claimantName">Claimant name is required</div>
+            </div>
+          </div>
+
+          <div class="form-row three">
+            <div class="form-group">
+              <label for="claimAmount" class="required">Claim Amount (₹)</label>
+              <input type="number" id="claimAmount" placeholder="0" min="1">
+              <div class="field-error" id="err_claimAmount">Enter a valid amount</div>
+            </div>
+            <div class="form-group">
+              <label for="policyAge" class="required">Policy Age (Days)</label>
+              <input type="number" id="policyAge" placeholder="0" min="1">
+              <div class="field-error" id="err_policyAge">Enter policy age in days</div>
+            </div>
+            <div class="form-group">
+              <label for="previousClaims" class="required">Previous Claims Count</label>
+              <input type="number" id="previousClaims" placeholder="0" min="0">
+              <div class="field-error" id="err_previousClaims">Enter number of previous claims</div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="incidentType" class="required">Incident Type</label>
+              <select id="incidentType">
+                <option value="">— Select incident type —</option>
+                <option>Accident</option>
+                <option>Illness</option>
+                <option>Natural Disaster</option>
+                <option>Theft</option>
+                <option>Trip Cancellation</option>
+                <option>Property Damage</option>
+                <option>Other</option>
+              </select>
+              <div class="field-error" id="err_incidentType">Select an incident type</div>
+            </div>
+            <div class="form-group">
+              <label for="claimType" class="required">Insurance Type</label>
+              <select id="claimType">
+                <option value="">— Select type —</option>
+                <option value="health">Health</option>
+                <option value="travel">Travel</option>
+                <option value="motor">Motor</option>
+              </select>
+              <div class="field-error" id="err_claimType">Select insurance type</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="officerRemarks">Officer Remarks</label>
+            <textarea id="officerRemarks" placeholder="Add verification notes or observations…"></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="card-footer">
+        <button class="btn btn-primary" id="assessBtn" disabled onclick="runAssessment()">
+          Calculate Risk Score
+        </button>
+      </div>
+    </div>
+
+    <!-- Result panel (hidden until valid assessment) -->
+    <div id="resultPanel" class="hidden mt-lg">
+      <div class="risk-meter" id="riskMeter">
+        <div class="risk-score-row">
+          <div class="risk-score-num" id="riskScore">—</div>
+          <div>
+            <div style="font-size:20px;font-weight:700;color:var(--navy)" id="riskCategory"></div>
+            <div class="risk-score-label">Risk Score out of 100</div>
+          </div>
+          <div style="margin-left:auto">
+            <span class="badge" id="riskBadge"></span>
+          </div>
+        </div>
+        <div class="risk-bar-track">
+          <div class="risk-bar-fill" id="riskBar" style="width:0%"></div>
+        </div>
+        <div class="risk-flags" id="riskFlags"></div>
+        <hr class="divider">
+        <div style="font-size:13px;color:var(--text-muted)">
+          <strong style="color:var(--text-primary)">Recommendation: </strong>
+          <span id="riskRecommendation"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  requireAuth();
+  document.getElementById('topbar-mount').innerHTML = buildTopbar('risk.html');
+
+  const REQUIRED = ['policyNumber','claimantName','claimAmount','policyAge','previousClaims','incidentType','claimType'];
+  const form = document.getElementById('riskForm');
+  const assessBtn = document.getElementById('assessBtn');
+
+  // Wire live validation
+  REQUIRED.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', checkValidity);
+    if (el) el.addEventListener('change', checkValidity);
+  });
+
+  function checkValidity() {
+    const { valid } = validateForm(form, REQUIRED);
+    assessBtn.disabled = !valid;
+  }
+
+  function runAssessment() {
+    const { valid } = validateForm(form, REQUIRED);
+    if (!valid) return;
+
+    const policyNumber    = document.getElementById('policyNumber').value.trim();
+    const claimantName    = document.getElementById('claimantName').value.trim();
+    const claimAmount     = Number(document.getElementById('claimAmount').value);
+    const policyAge       = Number(document.getElementById('policyAge').value);
+    const previousClaims  = Number(document.getElementById('previousClaims').value);
+    const incidentType    = document.getElementById('incidentType').value;
+    const claimType       = document.getElementById('claimType').value;
+    const officerRemarks  = document.getElementById('officerRemarks').value.trim();
+
+    // Scoring logic
+    let score = 0;
+    const flags = [];
+
+    if (claimAmount > 100000) { score += 25; flags.push('Claim amount exceeds ₹1 lakh'); }
+    else if (claimAmount > 50000) { score += 15; flags.push('Claim amount exceeds ₹50,000'); }
+
+    if (policyAge < 90)  { score += 20; flags.push('Policy is less than 90 days old'); }
+    else if (policyAge < 180) { score += 10; flags.push('Policy is less than 6 months old'); }
+
+    if (previousClaims >= 3) { score += 20; flags.push('3 or more previous claims on record'); }
+    else if (previousClaims >= 1) { score += 10; flags.push('Previous claim(s) on record'); }
+
+    if (incidentType === 'Theft' || incidentType === 'Natural Disaster') { score += 10; flags.push(`Incident type "${incidentType}" has elevated fraud rate`); }
+
+    score = Math.min(100, score);
+    const level = score <= 30 ? 'low' : score <= 60 ? 'medium' : 'high';
+    const labels = { low: 'LOW RISK', medium: 'MEDIUM RISK', high: 'HIGH RISK' };
+    const recs   = { low: 'Proceed with standard verification.', medium: 'Additional document verification required before approval.', high: 'Escalate for detailed investigation. Do not approve without senior review.' };
+
+    // Render result
+    document.getElementById('riskScore').textContent = score;
+    document.getElementById('riskCategory').textContent = labels[level];
+    document.getElementById('riskBadge').textContent  = level.toUpperCase();
+    document.getElementById('riskBadge').className    = `badge badge-${level}`;
+    document.getElementById('riskMeter').className    = `risk-meter ${level}`;
+    document.getElementById('riskBar').style.width    = score + '%';
+    document.getElementById('riskBar').className      = `risk-bar-fill ${level}`;
+    document.getElementById('riskRecommendation').textContent = recs[level];
+
+    const flagsEl = document.getElementById('riskFlags');
+    if (flags.length) {
+      flagsEl.innerHTML = '<div class="section-label mb-md mt-md">Risk Flags Detected</div>' +
+        flags.map(f => `<div class="risk-flag-item">⚠️ ${f}</div>`).join('');
+    } else {
+      flagsEl.innerHTML = '<div class="risk-flag-item" style="color:var(--success)">✅ No specific risk flags detected</div>';
+    }
+
+    document.getElementById('resultPanel').classList.remove('hidden');
+    document.getElementById('resultPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    // Save to shared store
+    const claim = {
+      id: generateId(),
+      type: claimType,
+      formData: { policyNumber, claimantName, claimAmount, policyAge, previousClaims, incidentType, officerRemarks },
+      documents: [],
+      status: 'submitted',
+      riskScore: score,
+      riskLevel: level,
+      timestamp: new Date().toISOString(),
+      statusLog: [{ status: 'submitted', timestamp: new Date().toISOString(), note: 'Assessment completed' }],
+    };
+    saveClaim(claim);
+  }
+</script>
+</body>
+</html>

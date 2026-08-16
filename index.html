@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard —  Risk assessment Detect</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page-shell">
+  <div id="topbar-mount"></div>
+
+  <div class="main-content wide">
+    <div class="page-header flex-between">
+      <div>
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle" id="dateDisplay"></p>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-grid" id="statsGrid">
+      <div class="stat-card">
+        <div class="stat-num" id="statTotal">0</div>
+        <div class="stat-label">Total Claims</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="statHigh" style="color:var(--accent)">0</div>
+        <div class="stat-label">High Risk</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="statPending" style="color:var(--warning)">0</div>
+        <div class="stat-label">Under Review</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="statApproved" style="color:var(--success)">0</div>
+        <div class="stat-label">Approved</div>
+      </div>
+    </div>
+
+    <!-- Modules -->
+    <div class="section-label mb-md">Claim Modules</div>
+    <div class="module-grid">
+      <a href="risk.html" class="module-card">
+        <div class="module-card-icon">📊</div>
+        <div class="module-card-title">Risk Assessment</div>
+        <div class="module-card-desc">Evaluate claim risk score based on policy details and incident factors</div>
+      </a>
+      <a href="health-claim.html" class="module-card">
+        <div class="module-card-icon">🏥</div>
+        <div class="module-card-title">Health Claim</div>
+        <div class="module-card-desc">Submit and verify hospitalisation, surgery, and medical claims</div>
+      </a>
+      <a href="travel-risk.html" class="module-card">
+        <div class="module-card-icon">✈️</div>
+        <div class="module-card-title">Travel Insurance</div>
+        <div class="module-card-desc">Process travel incident, cancellation, and medical emergency claims</div>
+      </a>
+      <a href="checklist.html" class="module-card">
+        <div class="module-card-icon">📋</div>
+        <div class="module-card-title">Document Checklist</div>
+        <div class="module-card-desc">Verify required documents by claim type before processing</div>
+      </a>
+      <a href="history.html" class="module-card">
+        <div class="module-card-icon">🗂️</div>
+        <div class="module-card-title">Claim History</div>
+        <div class="module-card-desc">Search, filter, and review all submitted claims</div>
+      </a>
+      <a href="claim-status.html" class="module-card">
+        <div class="module-card-icon">📍</div>
+        <div class="module-card-title">Status Tracker</div>
+        <div class="module-card-desc">Track claim status pipeline and update processing stage</div>
+      </a>
+    </div>
+
+    <!-- Recent claims -->
+    <div class="section-label mt-lg mb-md">Recent Claims</div>
+    <div class="card">
+      <div id="recentClaimsBody"></div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  requireAuth();
+  document.getElementById('topbar-mount').innerHTML = buildTopbar('index.html');
+  document.getElementById('dateDisplay').textContent = 'Today is ' + new Date().toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+
+  const claims = getClaims();
+  document.getElementById('statTotal').textContent    = claims.length;
+  document.getElementById('statHigh').textContent     = claims.filter(c => c.riskLevel === 'high').length;
+  document.getElementById('statPending').textContent  = claims.filter(c => c.status === 'under_review').length;
+  document.getElementById('statApproved').textContent = claims.filter(c => c.status === 'approved').length;
+
+  const recent = [...claims].reverse().slice(0, 5);
+  const body = document.getElementById('recentClaimsBody');
+
+  if (recent.length === 0) {
+    body.innerHTML = `<div class="empty-state">
+      <div class="empty-state-icon">📂</div>
+      <div class="empty-state-title">No claims yet</div>
+      <div class="empty-state-text">Submit a health or travel claim to get started</div>
+    </div>`;
+  } else {
+    body.innerHTML = `<table class="data-table">
+      <thead><tr>
+        <th>Claim ID</th><th>Type</th><th>Claimant</th><th>Amount</th><th>Risk</th><th>Status</th><th></th>
+      </tr></thead>
+      <tbody>${recent.map(c => `<tr>
+        <td class="mono" style="font-size:12px">${c.id.slice(0,8)}</td>
+        <td>${claimTypeConfig[c.type]?.label || c.type}</td>
+        <td>${c.formData?.claimantName || '—'}</td>
+        <td>${formatCurrency(c.formData?.claimAmount)}</td>
+        <td><span class="badge badge-${c.riskLevel}">${c.riskLevel?.toUpperCase() || '—'}</span></td>
+        <td><span class="status-chip chip-${c.status}">${c.status?.replace('_',' ')}</span></td>
+        <td><a href="claim-status.html?id=${c.id}" class="btn btn-sm btn-outline">View</a></td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+  }
+</script>
+</body>
+</html>

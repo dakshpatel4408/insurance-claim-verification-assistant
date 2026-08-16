@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — risk assessment Detect</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="login-page">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-icon">🛡️</div>
+      <span class="login-logo-text"> Risk assessment Detect</span>
+    </div>
+
+    <h1 class="login-title">Welcome back</h1>
+    <p class="login-sub">Sign in to the claim verification portal</p>
+
+    <div class="form-group">
+      <label for="username" class="required">Username</label>
+      <input type="text" id="username" placeholder="Enter your username" autocomplete="username">
+      <div class="field-error" id="err_username">Username is required</div>
+    </div>
+
+    <div class="form-group">
+      <label for="password" class="required">Password</label>
+      <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password">
+      <div class="field-error" id="err_password">Password is required</div>
+    </div>
+
+    <div id="loginError" class="alert alert-danger hidden mt-md" style="margin-bottom:var(--sp-md)">
+      <span class="alert-icon">⚠️</span>
+      <span id="loginErrorMsg">Invalid username or password. Please try again.</span>
+    </div>
+
+    <button class="btn btn-primary btn-full btn-lg" id="loginBtn" disabled onclick="handleLogin()">
+      Sign In
+    </button>
+
+    <p class="text-muted mt-md" style="text-align:center;font-size:12px">
+      Demo credentials: <strong>daksh</strong> / <strong>oriental123</strong>
+    </p>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  // Redirect if already logged in
+  if (sessionStorage.getItem('fraud_auth') === '1') {
+    window.location.replace('index.html');
+  }
+
+  const usernameEl = document.getElementById('username');
+  const passwordEl = document.getElementById('password');
+  const loginBtn   = document.getElementById('loginBtn');
+  const loginError = document.getElementById('loginError');
+
+  function checkFields() {
+    const u = usernameEl.value.trim();
+    const p = passwordEl.value.trim();
+    loginBtn.disabled = !(u.length > 0 && p.length >= 4);
+    loginError.classList.add('hidden');
+  }
+
+  usernameEl.addEventListener('input', checkFields);
+  passwordEl.addEventListener('input', checkFields);
+
+  passwordEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !loginBtn.disabled) handleLogin();
+  });
+
+  function handleLogin() {
+    const u = usernameEl.value.trim();
+    const p = passwordEl.value.trim();
+    if (doLogin(u, p)) {
+      window.location.replace('index.html');
+    } else {
+      loginError.classList.remove('hidden');
+      passwordEl.value = '';
+      passwordEl.classList.add('error');
+      checkFields();
+    }
+  }
+</script>
+</body>
+</html>

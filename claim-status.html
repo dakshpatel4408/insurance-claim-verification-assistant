@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Status Tracker — FraudDetect</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page-shell">
+  <div id="topbar-mount"></div>
+
+  <div class="main-content">
+    <div class="page-header">
+      <h1 class="page-title">Claim Status Tracker</h1>
+      <p class="page-subtitle">Search for a claim to view its status pipeline and activity log</p>
+    </div>
+
+    <!-- Search bar -->
+    <div class="card mb-md">
+      <div class="card-body">
+        <div class="flex gap-sm">
+          <input type="text" id="claimIdSearch" placeholder="Enter Claim ID (or first 8 characters)…" style="flex:1">
+          <button class="btn btn-primary" onclick="searchClaim()">Search</button>
+        </div>
+        <div id="searchError" class="field-error visible hidden mt-sm">No claim found with that ID.</div>
+
+        <!-- Quick list of recent claims -->
+        <div id="recentQuick" class="mt-md"></div>
+      </div>
+    </div>
+
+    <!-- Detail view (hidden until a claim is loaded) -->
+    <div id="claimDetail" class="hidden">
+
+      <!-- Header -->
+      <div class="card mb-md">
+        <div class="card-body">
+          <div class="flex-between mb-md">
+            <div>
+              <div style="font-size:12px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em">Claim ID</div>
+              <div class="mono fw-bold" style="font-size:18px;color:var(--navy)" id="detailId"></div>
+            </div>
+            <div style="text-align:right">
+              <div id="detailStatusChip"></div>
+              <div id="detailRiskBadge" style="margin-top:4px"></div>
+            </div>
+          </div>
+
+          <div class="detail-grid">
+            <div>
+              <div class="detail-item-label">Claimant</div>
+              <div class="detail-item-value" id="detailClaimant"></div>
+            </div>
+            <div>
+              <div class="detail-item-label">Policy Number</div>
+              <div class="detail-item-value mono" id="detailPolicy"></div>
+            </div>
+            <div>
+              <div class="detail-item-label">Claim Type</div>
+              <div class="detail-item-value" id="detailType"></div>
+            </div>
+            <div>
+              <div class="detail-item-label">Claimed Amount</div>
+              <div class="detail-item-value fw-bold" id="detailAmount"></div>
+            </div>
+            <div>
+              <div class="detail-item-label">Submitted On</div>
+              <div class="detail-item-value" id="detailDate"></div>
+            </div>
+            <div>
+              <div class="detail-item-label">Risk Score</div>
+              <div class="detail-item-value" id="detailScore"></div>
+            </div>
+          </div>
+
+          <!-- Risk flags -->
+          <div id="detailRiskFlags" class="hidden mt-md"></div>
+        </div>
+      </div>
+
+      <!-- Status stepper -->
+      <div class="card mb-md">
+        <div class="card-header"><div class="card-title">Status Pipeline</div></div>
+        <div class="card-body">
+          <div class="stepper" id="statusStepper"></div>
+
+          <hr class="divider">
+
+          <div class="section-label mb-md">Update Status</div>
+          <div class="flex gap-sm">
+            <select id="newStatusSelect" style="flex:1">
+              <option value="">— Select new status —</option>
+              <option value="submitted">Submitted</option>
+              <option value="under_review">Under Review</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </select>
+            <input type="text" id="statusNote" placeholder="Add a note (optional)" style="flex:2">
+            <button class="btn btn-primary" onclick="updateStatus()">Update</button>
+          </div>
+          <div id="updateMsg" class="hidden mt-sm"></div>
+        </div>
+      </div>
+
+      <!-- Document checklist summary -->
+      <div class="card mb-md">
+        <div class="card-header"><div class="card-title">Document Verification</div></div>
+        <div id="docSummary" class="card-body"></div>
+        <div class="card-footer">
+          <a id="checklistLink" href="checklist.html" class="btn btn-outline btn-sm">Open Full Checklist</a>
+        </div>
+      </div>
+
+      <!-- Activity timeline -->
+      <div class="card">
+        <div class="card-header"><div class="card-title">Activity Timeline</div></div>
+        <div class="card-body">
+          <ul class="timeline" id="activityTimeline"></ul>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- All claims list (shown before search) -->
+    <div id="allClaimsList">
+      <div class="section-label mb-md">All Claims</div>
+      <div class="card" id="allClaimsCard"></div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  requireAuth();
+  document.getElementById('topbar-mount').innerHTML = buildTopbar('claim-status.html');
+
+  let currentClaim = null;
+
+  // Support Enter key on search
+  document.getElementById('claimIdSearch').addEventListener('keydown', e => {
+    if (e.key === 'Enter') searchClaim();
+  });
+
+  // Auto-load from ?id= param
+  const urlId = new URLSearchParams(window.location.search).get('id');
+  if (urlId) {
+    document.getElementById('claimIdSearch').value = urlId;
+    searchClaim();
+  }
+
+  renderAllClaims();
+
+  function renderAllClaims() {
+    const claims = getClaims().reverse();
+    const card = document.getElementById('allClaimsCard');
+
+    if (claims.length === 0) {
+      card.innerHTML = `<div class="empty-state">
+        <div class="empty-state-icon">📭</div>
+        <div class="empty-state-title">No claims on record</div>
+        <div class="empty-state-text">Submit a health or travel claim to begin tracking</div>
+      </div>`;
+      return;
+    }
+
+    card.innerHTML = `<table class="data-table">
+      <thead><tr>
+        <th>Claim ID</th><th>Type</th><th>Claimant</th><th>Amount</th><th>Risk</th><th>Status</th><th></th>
+      </tr></thead>
+      <tbody>${claims.map(c => `<tr>
+        <td class="mono" style="font-size:12px">${c.id.slice(0,8)}</td>
+        <td>${claimTypeConfig[c.type]?.icon || ''} ${claimTypeConfig[c.type]?.label || c.type}</td>
+        <td>${c.formData?.claimantName || '—'}</td>
+        <td style="font-weight:600">${formatCurrency(c.formData?.claimAmount)}</td>
+        <td>${c.riskLevel ? `<span class="badge badge-${c.riskLevel}">${c.riskLevel.toUpperCase()}</span>` : '—'}</td>
+        <td><span class="status-chip chip-${c.status || 'draft'}">${(c.status || 'draft').replace('_',' ')}</span></td>
+        <td><button class="btn btn-sm btn-outline" onclick="loadClaim('${c.id}')">View</button></td>
+      </tr>`).join('')}
+      </tbody>
+    </table>`;
+  }
+
+  function searchClaim() {
+    const input = document.getElementById('claimIdSearch').value.trim();
+    const errEl = document.getElementById('searchError');
+    if (!input) return;
+
+    const claims = getClaims();
+    const found  = claims.find(c => c.id === input || c.id.startsWith(input));
+    if (!found) {
+      errEl.classList.remove('hidden');
+      document.getElementById('claimDetail').classList.add('hidden');
+      return;
+    }
+    errEl.classList.add('hidden');
+    loadClaim(found.id);
+  }
+
+  function loadClaim(id) {
+    const claim = getClaimById(id);
+    if (!claim) return;
+    currentClaim = claim;
+
+    // Update URL without reload
+    history.replaceState(null, '', 'claim-status.html?id=' + id);
+
+    // Hide all-claims list, show detail
+    document.getElementById('allClaimsList').classList.add('hidden');
+    document.getElementById('claimDetail').classList.remove('hidden');
+
+    // Header
+    document.getElementById('detailId').textContent       = claim.id;
+    document.getElementById('detailClaimant').textContent = claim.formData?.claimantName || '—';
+    document.getElementById('detailPolicy').textContent   = claim.formData?.policyNumber || '—';
+    document.getElementById('detailType').textContent     = (claimTypeConfig[claim.type]?.icon || '') + ' ' + (claimTypeConfig[claim.type]?.label || claim.type);
+    document.getElementById('detailAmount').textContent   = formatCurrency(claim.formData?.claimAmount);
+    document.getElementById('detailDate').textContent     = formatDateTime(claim.timestamp);
+    document.getElementById('detailScore').textContent    = claim.riskScore != null ? `${claim.riskScore}/100` : '—';
+
+    document.getElementById('detailStatusChip').innerHTML =
+      `<span class="status-chip chip-${claim.status || 'draft'}">${(claim.status || 'draft').replace('_',' ')}</span>`;
+    document.getElementById('detailRiskBadge').innerHTML =
+      claim.riskLevel ? `<span class="badge badge-${claim.riskLevel}">${claim.riskLevel.toUpperCase()} RISK</span>` : '';
+
+    // Risk flags
+    const flagsEl = document.getElementById('detailRiskFlags');
+    if (claim.riskFlags && claim.riskFlags.length) {
+      flagsEl.innerHTML = claim.riskFlags.map(f => `<div class="risk-flag-item">⚠️ ${f}</div>`).join('');
+      flagsEl.classList.remove('hidden');
+    } else {
+      flagsEl.classList.add('hidden');
+    }
+
+    // Stepper
+    renderStepperForClaim(claim.status);
+
+    // Doc summary
+    renderDocSummary(claim);
+
+    // Timeline
+    renderTimeline(claim.statusLog || []);
+
+    // Checklist link
+    document.getElementById('checklistLink').href = `checklist.html?id=${claim.id}`;
+
+    document.getElementById('claimDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function renderStepperForClaim(status) {
+    const isRejected = status === 'rejected';
+    const steps = isRejected
+      ? [
+          { key: 'submitted',    label: 'Submitted',    num: '1' },
+          { key: 'under_review', label: 'Under Review', num: '2' },
+          { key: 'rejected',     label: 'Rejected',     num: '✕' },
+        ]
+      : [
+          { key: 'submitted',    label: 'Submitted',    num: '1' },
+          { key: 'under_review', label: 'Under Review', num: '2' },
+          { key: 'approved',     label: 'Approved',     num: '✓' },
+        ];
+
+    const order = steps.map(s => s.key);
+    const activeIdx = order.indexOf(status);
+
+    document.getElementById('statusStepper').innerHTML = steps.map((s, i) => {
+      let cls = '';
+      if (i < activeIdx) cls = 'done';
+      else if (i === activeIdx) cls = isRejected && s.key === 'rejected' ? 'rejected' : 'active';
+      const dotContent = i < activeIdx ? '✓' : s.num;
+      return `<div class="step ${cls}">
+        <div class="step-dot">${dotContent}</div>
+        <div class="step-label">${s.label}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderDocSummary(claim) {
+    const docs = claim.documents;
+    const el = document.getElementById('docSummary');
+    if (!docs || docs.length === 0) {
+      el.innerHTML = '<p class="text-muted">No document checklist associated with this claim.</p>';
+      return;
+    }
+    const checked = docs.filter(d => d.uploaded).length;
+    el.innerHTML = `
+      <div style="margin-bottom:var(--sp-sm);font-size:14px">
+        <strong>${checked}</strong> of <strong>${docs.length}</strong> documents verified
+      </div>
+      <div style="height:6px;background:var(--border);border-radius:6px;overflow:hidden;margin-bottom:var(--sp-md)">
+        <div style="height:100%;width:${docs.length ? (checked/docs.length*100) : 0}%;background:${checked===docs.length?'var(--success)':'var(--warning)'};transition:width .4s;border-radius:6px"></div>
+      </div>
+      ${docs.map(d => `
+        <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px">
+          <span style="font-size:15px">${d.uploaded ? '✅' : '⬜'}</span>
+          <span style="color:${d.uploaded ? 'var(--success)' : 'var(--text-muted)'}">${d.name}</span>
+        </div>`).join('')}`;
+  }
+
+  function renderTimeline(log) {
+    const el = document.getElementById('activityTimeline');
+    if (!log.length) {
+      el.innerHTML = '<li class="text-muted" style="padding:var(--sp-md)">No activity recorded yet.</li>';
+      return;
+    }
+    el.innerHTML = [...log].reverse().map((entry, i) => `
+      <li class="timeline-item">
+        <div class="timeline-dot">${i === 0 ? '●' : '○'}</div>
+        <div class="timeline-content">
+          <div class="timeline-title">${entry.status.replace('_',' ').replace(/\b\w/g, l => l.toUpperCase())}</div>
+          ${entry.note ? `<div style="font-size:13px;color:var(--text-muted);margin-top:2px">${entry.note}</div>` : ''}
+          <div class="timeline-time">${formatDateTime(entry.timestamp)}</div>
+        </div>
+      </li>`).join('');
+  }
+
+  function updateStatus() {
+    const newStatus = document.getElementById('newStatusSelect').value;
+    const note      = document.getElementById('statusNote').value.trim();
+    const msgEl     = document.getElementById('updateMsg');
+
+    if (!newStatus) {
+      msgEl.innerHTML = '<div class="alert alert-warning"><span class="alert-icon">⚠️</span> Please select a status to update.</div>';
+      msgEl.classList.remove('hidden');
+      return;
+    }
+    if (!currentClaim) return;
+
+    const newLog = [...(currentClaim.statusLog || []), {
+      status: newStatus,
+      timestamp: new Date().toISOString(),
+      note: note || `Status changed to ${newStatus.replace('_',' ')}`,
+    }];
+
+    const updated = updateClaim(currentClaim.id, { status: newStatus, statusLog: newLog });
+    currentClaim = updated;
+
+    renderStepperForClaim(newStatus);
+    renderTimeline(newLog);
+
+    document.getElementById('detailStatusChip').innerHTML =
+      `<span class="status-chip chip-${newStatus}">${newStatus.replace('_',' ')}</span>`;
+
+    document.getElementById('newStatusSelect').value = '';
+    document.getElementById('statusNote').value      = '';
+
+    msgEl.innerHTML = '<div class="alert alert-success"><span class="alert-icon">✅</span> Status updated successfully.</div>';
+    msgEl.classList.remove('hidden');
+    setTimeout(() => msgEl.classList.add('hidden'), 3000);
+
+    renderAllClaims();
+  }
+</script>
+</body>
+</html>

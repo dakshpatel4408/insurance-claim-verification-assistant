@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Travel Insurance Claim — Risk assessment Detect</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page-shell">
+  <div id="topbar-mount"></div>
+
+  <div class="main-content">
+    <div class="page-header">
+      <h1 class="page-title">Travel Insurance Claim</h1>
+      <p class="page-subtitle">Complete all required fields to submit a travel claim for verification</p>
+    </div>
+
+    <form id="travelForm" novalidate>
+      <!-- Claimant & Policy -->
+      <div class="card mb-md">
+        <div class="card-header"><div class="card-title">Claimant & Policy Information</div></div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="claimantName" class="required">Claimant Name</label>
+              <input type="text" id="claimantName" placeholder="Full name as on policy">
+              <div class="field-error" id="err_claimantName">Name is required</div>
+            </div>
+            <div class="form-group">
+              <label for="policyNumber" class="required">Policy Number</label>
+              <input type="text" id="policyNumber" placeholder="e.g. TRV-2024-00456">
+              <div class="field-error" id="err_policyNumber">Policy number is required</div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="claimantEmail">Email Address</label>
+              <input type="email" id="claimantEmail" placeholder="claimant@email.com">
+            </div>
+            <div class="form-group">
+              <label for="claimantPhone">Contact Number</label>
+              <input type="text" id="claimantPhone" placeholder="10-digit mobile number">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Trip Details -->
+      <div class="card mb-md">
+        <div class="card-header"><div class="card-title">Trip Details</div></div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="destination" class="required">Destination Country / City</label>
+              <input type="text" id="destination" placeholder="e.g. Thailand, Bangkok">
+              <div class="field-error" id="err_destination">Destination is required</div>
+            </div>
+            <div class="form-group">
+              <label for="tripType" class="required">Trip Type</label>
+              <select id="tripType">
+                <option value="">— Select trip type —</option>
+                <option value="single">Single Trip</option>
+                <option value="multi">Multi-Trip / Annual</option>
+                <option value="group">Group Travel</option>
+                <option value="student">Student Travel</option>
+              </select>
+              <div class="field-error" id="err_tripType">Select a trip type</div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="travelStart" class="required">Travel Start Date</label>
+              <input type="date" id="travelStart">
+              <div class="field-error" id="err_travelStart">Travel start date is required</div>
+            </div>
+            <div class="form-group">
+              <label for="travelEnd" class="required">Travel End Date</label>
+              <input type="date" id="travelEnd">
+              <div class="field-error" id="err_travelEnd">Travel end date is required</div>
+              <div class="field-error" id="err_dates">End date must be on or after start date</div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="tripCost" class="required">Total Trip Cost (₹)</label>
+              <input type="number" id="tripCost" placeholder="0" min="1">
+              <div class="field-error" id="err_tripCost">Enter the total trip cost</div>
+            </div>
+            <div class="form-group">
+              <label for="coverageTier">Coverage Tier</label>
+              <select id="coverageTier">
+                <option value="">— Select tier —</option>
+                <option value="basic">Basic</option>
+                <option value="standard">Standard</option>
+                <option value="premium">Premium</option>
+                <option value="elite">Elite</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>
+              <input type="checkbox" id="preExisting" style="width:auto;margin-right:6px">
+              Claimant has pre-existing medical conditions
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Incident Details -->
+      <div class="card mb-md">
+        <div class="card-header"><div class="card-title">Incident Details</div></div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="incidentType" class="required">Incident Type</label>
+              <select id="incidentType">
+                <option value="">— Select incident type —</option>
+                <option value="medical">Medical Emergency</option>
+                <option value="theft">Theft / Loss of Baggage</option>
+                <option value="cancellation">Trip Cancellation</option>
+                <option value="delay">Flight Delay</option>
+                <option value="accident">Accident</option>
+                <option value="natural_disaster">Natural Disaster</option>
+                <option value="other">Other</option>
+              </select>
+              <div class="field-error" id="err_incidentType">Select an incident type</div>
+            </div>
+            <div class="form-group">
+              <label for="incidentDate" class="required">Incident Date</label>
+              <input type="date" id="incidentDate">
+              <div class="field-error" id="err_incidentDate">Incident date is required</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="incidentLocation">Incident Location</label>
+            <input type="text" id="incidentLocation" placeholder="City/country where incident occurred">
+          </div>
+          <div class="form-group">
+            <label for="incidentDescription">Incident Description</label>
+            <textarea id="incidentDescription" placeholder="Describe what happened in detail…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Financials & Docs -->
+      <div class="card mb-md">
+        <div class="card-header"><div class="card-title">Claim Amount & Documents</div></div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="claimAmount" class="required">Total Claimed Amount (₹)</label>
+              <input type="number" id="claimAmount" placeholder="0" min="1">
+              <div class="field-error" id="err_claimAmount">Enter a valid claim amount</div>
+            </div>
+            <div class="form-group">
+              <label for="actualExpense">Actual Expense Incurred (₹)</label>
+              <input type="number" id="actualExpense" placeholder="0" min="0">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Upload Supporting Document</label>
+            <div class="file-upload-wrap">
+              <label class="file-upload-label">
+                <span>📎</span>
+                <span id="fileLabel">Click to upload tickets, police report, medical doc, or receipts (PDF/JPG/PNG)</span>
+                <input type="file" id="docUpload" accept=".pdf,.jpg,.jpeg,.png" onchange="handleFileUpload(this)">
+              </label>
+            </div>
+            <div class="file-upload-name hidden" id="uploadedFileName"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Success message -->
+      <div id="successMsg" class="alert alert-success hidden mb-md">
+        <span class="alert-icon">✅</span>
+        <div>
+          <div style="font-weight:600">Travel claim submitted successfully</div>
+          <div id="successDetail" style="font-size:13px;margin-top:4px"></div>
+          <div style="margin-top:8px">
+            <a href="checklist.html" id="checklistLink" class="btn btn-sm btn-outline" style="margin-right:6px">View Checklist</a>
+            <a href="history.html" class="btn btn-sm btn-primary">View History</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex-between">
+        <a href="index.html" class="btn btn-outline">← Back to Dashboard</a>
+        <button type="button" class="btn btn-primary" id="submitBtn" disabled onclick="submitTravelClaim()">
+          Submit Claim
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  requireAuth();
+  document.getElementById('topbar-mount').innerHTML = buildTopbar('travel-risk.html');
+
+  const REQUIRED = ['claimantName','policyNumber','destination','tripType','travelStart','travelEnd','tripCost','incidentType','incidentDate','claimAmount'];
+  const form = document.getElementById('travelForm');
+  const submitBtn = document.getElementById('submitBtn');
+  let uploadedFile = null;
+
+  REQUIRED.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('input', liveCheck);
+      el.addEventListener('change', liveCheck);
+    }
+  });
+
+  function liveCheck() {
+    const { valid } = validateForm(form, REQUIRED);
+    submitBtn.disabled = !valid;
+  }
+
+  function handleFileUpload(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const allowed = ['application/pdf','image/jpeg','image/png'];
+    const nameEl = document.getElementById('uploadedFileName');
+    const labelEl = document.getElementById('fileLabel');
+    if (!allowed.includes(file.type)) {
+      nameEl.textContent = '⚠️ Only PDF, JPG, or PNG files are accepted';
+      nameEl.style.color = 'var(--accent)';
+      nameEl.classList.remove('hidden');
+      uploadedFile = null;
+      return;
+    }
+    uploadedFile = file.name;
+    labelEl.textContent = 'File selected — click to change';
+    nameEl.textContent = '✓ ' + file.name;
+    nameEl.style.color = '';
+    nameEl.classList.remove('hidden');
+  }
+
+  function submitTravelClaim() {
+    const { valid } = validateForm(form, REQUIRED);
+    if (!valid) return;
+
+    const formData = {
+      claimantName:       document.getElementById('claimantName').value.trim(),
+      policyNumber:       document.getElementById('policyNumber').value.trim(),
+      claimantEmail:      document.getElementById('claimantEmail').value.trim(),
+      claimantPhone:      document.getElementById('claimantPhone').value.trim(),
+      destination:        document.getElementById('destination').value.trim(),
+      tripType:           document.getElementById('tripType').value,
+      travelStart:        document.getElementById('travelStart').value,
+      travelEnd:          document.getElementById('travelEnd').value,
+      tripCost:           Number(document.getElementById('tripCost').value),
+      coverageTier:       document.getElementById('coverageTier').value,
+      preExisting:        document.getElementById('preExisting').checked,
+      incidentType:       document.getElementById('incidentType').value,
+      incidentDate:       document.getElementById('incidentDate').value,
+      incidentLocation:   document.getElementById('incidentLocation').value.trim(),
+      incidentDescription:document.getElementById('incidentDescription').value.trim(),
+      claimAmount:        Number(document.getElementById('claimAmount').value),
+      actualExpense:      Number(document.getElementById('actualExpense').value),
+    };
+
+    const tempClaim = { type: 'travel', formData, fileName: uploadedFile };
+    const { score, level, flags } = computeRiskScore(tempClaim);
+
+    const claim = {
+      id: generateId(),
+      type: 'travel',
+      formData,
+      fileName: uploadedFile,
+      documents: claimTypeConfig.travel.documents.map(d => ({ ...d, uploaded: false })),
+      status: 'submitted',
+      riskScore: score,
+      riskLevel: level,
+      riskFlags: flags,
+      timestamp: new Date().toISOString(),
+      statusLog: [{ status: 'submitted', timestamp: new Date().toISOString(), note: 'Travel claim submitted' }],
+    };
+
+    saveClaim(claim);
+
+    document.getElementById('successDetail').textContent =
+      `Claim ID: ${claim.id.slice(0,8)} · Risk: ${level.toUpperCase()} (${score}/100) · Amount: ${formatCurrency(formData.claimAmount)}`;
+    document.getElementById('checklistLink').href = `checklist.html?id=${claim.id}`;
+    document.getElementById('successMsg').classList.remove('hidden');
+    document.getElementById('successMsg').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    submitBtn.disabled = true;
+    submitBtn.textContent = '✓ Submitted';
+    setTimeout(() => { form.reset(); uploadedFile = null; document.getElementById('uploadedFileName').classList.add('hidden'); }, 100);
+  }
+</script>
+</body>
+</html>

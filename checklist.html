@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document Checklist — FraudDetect</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page-shell">
+  <div id="topbar-mount"></div>
+
+  <div class="main-content">
+    <div class="page-header">
+      <h1 class="page-title">Document Checklist</h1>
+      <p class="page-subtitle">Required documents are loaded from the claim type — tick each item as it is verified</p>
+    </div>
+
+    <div class="card mb-md">
+      <div class="card-header">
+        <div class="flex-between">
+          <div class="card-title">Select Claim Type</div>
+          <span class="badge badge-info" id="claimIdBadge" style="display:none"></span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="claimTypeSelect">Claim Type</label>
+            <select id="claimTypeSelect" onchange="onTypeChange()">
+              <option value="">— Select claim type —</option>
+              <option value="health">Health Insurance Claim</option>
+              <option value="travel">Travel Insurance Claim</option>
+              <option value="motor">Motor Insurance Claim</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="claimIdInput">Or Enter Claim ID (optional)</label>
+            <input type="text" id="claimIdInput" placeholder="Paste a claim ID to auto-load">
+            <button type="button" class="btn btn-outline btn-sm mt-sm" onclick="loadByClaimId()">Load Claim</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Checklist renders here -->
+    <div id="checklistCard" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <div class="flex-between">
+            <div class="card-title" id="checklistTitle">Required Documents</div>
+            <div style="font-size:13px;color:var(--text-muted)">
+              <span id="checkedCount">0</span> / <span id="totalCount">0</span> verified
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress bar -->
+        <div style="height:4px;background:var(--border)">
+          <div id="progressBar" style="height:100%;background:var(--navy);width:0%;transition:width .4s ease;border-radius:0 2px 2px 0"></div>
+        </div>
+
+        <div id="documentList"></div>
+
+        <div class="card-footer">
+          <div id="verifyStatus" style="flex:1;font-size:13px;color:var(--text-muted)"></div>
+          <button class="btn btn-outline btn-sm" onclick="resetChecklist()">Reset</button>
+          <button class="btn btn-primary" id="verifyBtn" onclick="verifyAll()">Verify All Documents</button>
+        </div>
+      </div>
+
+      <div id="verifyResult" class="hidden mt-md"></div>
+    </div>
+
+    <!-- Empty prompt -->
+    <div id="emptyPrompt">
+      <div class="card">
+        <div class="empty-state">
+          <div class="empty-state-icon">📋</div>
+          <div class="empty-state-title">Select a claim type to begin</div>
+          <div class="empty-state-text">Choose a claim type above or enter a claim ID to load the required document list automatically</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  requireAuth();
+  document.getElementById('topbar-mount').innerHTML = buildTopbar('checklist.html');
+
+  let currentClaimId = null;
+  let currentDocs    = [];
+
+  // Auto-load from URL param ?id=
+  const urlParams = new URLSearchParams(window.location.search);
+  const urlId = urlParams.get('id');
+  if (urlId) {
+    document.getElementById('claimIdInput').value = urlId;
+    loadByClaimId();
+  }
+
+  function onTypeChange() {
+    const type = document.getElementById('claimTypeSelect').value;
+    if (!type) {
+      document.getElementById('checklistCard').classList.add('hidden');
+      document.getElementById('emptyPrompt').classList.remove('hidden');
+      return;
+    }
+    currentClaimId = null;
+    document.getElementById('claimIdBadge').style.display = 'none';
+    renderChecklist(type, claimTypeConfig[type].documents);
+  }
+
+  function loadByClaimId() {
+    const id = document.getElementById('claimIdInput').value.trim();
+    if (!id) return;
+    const claim = getClaims().find(c => c.id === id || c.id.startsWith(id));
+    if (!claim) {
+      alert('No claim found with that ID. Please check and try again.');
+      return;
+    }
+    currentClaimId = claim.id;
+    // Sync select
+    document.getElementById('claimTypeSelect').value = claim.type;
+    const badge = document.getElementById('claimIdBadge');
+    badge.textContent = 'Claim: ' + claim.id.slice(0,8);
+    badge.style.display = 'inline-flex';
+
+    // Use claim's saved doc state if available, else from config
+    const docs = (claim.documents && claim.documents.length)
+      ? claim.documents
+      : claimTypeConfig[claim.type].documents.map(d => ({ ...d, uploaded: false }));
+    renderChecklist(claim.type, docs);
+  }
+
+  function renderChecklist(type, docs) {
+    currentDocs = docs.map(d => ({ ...d }));
+    const config = claimTypeConfig[type];
+
+    document.getElementById('checklistTitle').textContent = config.label + ' — Required Documents';
+    document.getElementById('checklistCard').classList.remove('hidden');
+    document.getElementById('emptyPrompt').classList.add('hidden');
+    document.getElementById('verifyResult').classList.add('hidden');
+
+    const list = document.getElementById('documentList');
+    list.innerHTML = currentDocs.map((doc, i) => `
+      <label class="checklist-item ${doc.uploaded ? 'checked' : ''}" id="item_${i}" onclick="toggleItem(${i})">
+        <input type="checkbox" id="chk_${i}" ${doc.uploaded ? 'checked' : ''} onclick="event.stopPropagation(); toggleItem(${i})">
+        <div>
+          <div class="checklist-item-text">${doc.name}</div>
+          <div class="checklist-item-sub">${doc.sub}</div>
+        </div>
+      </label>
+    `).join('');
+
+    updateProgress();
+  }
+
+  function toggleItem(i) {
+    currentDocs[i].uploaded = !currentDocs[i].uploaded;
+    const chk  = document.getElementById('chk_' + i);
+    const item = document.getElementById('item_' + i);
+    chk.checked = currentDocs[i].uploaded;
+    item.classList.toggle('checked', currentDocs[i].uploaded);
+    updateProgress();
+    persistState();
+  }
+
+  function updateProgress() {
+    const checked = currentDocs.filter(d => d.uploaded).length;
+    const total   = currentDocs.length;
+    document.getElementById('checkedCount').textContent = checked;
+    document.getElementById('totalCount').textContent   = total;
+    document.getElementById('progressBar').style.width  = (total ? (checked / total * 100) : 0) + '%';
+
+    const statusEl = document.getElementById('verifyStatus');
+    if (checked === total && total > 0) {
+      statusEl.innerHTML = '<span style="color:var(--success);font-weight:600">✓ All documents collected</span>';
+    } else {
+      statusEl.textContent = `${total - checked} document(s) still pending`;
+    }
+  }
+
+  function persistState() {
+    if (!currentClaimId) return;
+    updateClaim(currentClaimId, { documents: currentDocs });
+  }
+
+  function verifyAll() {
+    const checked = currentDocs.filter(d => d.uploaded).length;
+    const total   = currentDocs.length;
+    const resultEl = document.getElementById('verifyResult');
+
+    if (checked === total) {
+      resultEl.innerHTML = `<div class="alert alert-success">
+        <span class="alert-icon">✅</span>
+        <div><strong>All ${total} documents verified.</strong> Claim is ready to proceed to the next stage.</div>
+      </div>`;
+      if (currentClaimId) updateClaim(currentClaimId, { documents: currentDocs, status: 'under_review', statusLog: getUpdatedLog(currentClaimId, 'under_review', 'All documents verified') });
+    } else {
+      resultEl.innerHTML = `<div class="alert alert-danger">
+        <span class="alert-icon">⚠️</span>
+        <div><strong>${total - checked} document(s) still missing.</strong> Collect all documents before completing verification.</div>
+      </div>`;
+    }
+    resultEl.classList.remove('hidden');
+    resultEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function getUpdatedLog(id, status, note) {
+    const claim = getClaimById(id);
+    const log = (claim && claim.statusLog) ? [...claim.statusLog] : [];
+    log.push({ status, timestamp: new Date().toISOString(), note });
+    return log;
+  }
+
+  function resetChecklist() {
+    currentDocs = currentDocs.map(d => ({ ...d, uploaded: false }));
+    const type = document.getElementById('claimTypeSelect').value;
+    if (type) renderChecklist(type, currentDocs);
+    persistState();
+  }
+</script>
+</body>
+</html>
